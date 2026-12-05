@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {parse,validate,materialize,occurs,conflicts} from '../dist/model.js';const now=new Date(2026,11,5,12);
+test('MMI date/time and original text',()=>{const text='Full MMI practice 12 December 8am to 11am';const d=parse(text,now);assert.equal(d.date,'2026-12-12');assert.equal(d.time,'08:00');assert.equal(d.endTime,'11:00');assert.equal(d.sourceText,text);assert.equal(validate(d),'')});
+test('missing time requires confirmation',()=>{const d=parse('Biology exam 7 December',now);assert.ok(validate(d));assert.equal(validate({...d,allDay:true}),'')});
+test('missing date and ambiguous clock',()=>{const d=parse('Lunch with Sam at 1',now);assert.equal(d.date,'');assert.equal(d.time,'');assert.ok(validate(d))});
+test('tomorrow and explicit 24 hour time',()=>{const d=parse('Study tomorrow 17:00 to 18:30',now);assert.equal(d.date,'2026-12-06');assert.equal(validate(d),'')});
+test('invalid date and backwards time',()=>{assert.ok(validate({...parse('Study 2026-02-30 15:00 to 16:00',now)}));assert.ok(validate(parse('Study 2026-12-07 16:00 to 15:00',now)))});
+test('recurrence and overlap',()=>{const d=parse('Review 2026-12-07 every weekday 19:00 to 19:30',now);const e=materialize(d,'a');assert.ok(occurs(e,'2026-12-08'));assert.ok(!occurs(e,'2026-12-12'));assert.equal(conflicts(parse('Meeting 2026-12-08 19:15 to 20:00',now),[e]).length,1);assert.ok(e.start.endsWith('Z'))});
